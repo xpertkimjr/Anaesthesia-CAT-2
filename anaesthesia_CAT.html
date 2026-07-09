@@ -1,0 +1,998 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Anaesthesiology CAT — MCQ Study Tool</title>
+<style>
+  :root{
+    --bg:#f5f5f7;
+    --card1:#fffdf0; --card2:#fef9e0;
+    --ok1:#edfaf8; --ok2:#d8f5f0;
+    --bad1:#fdecea; --bad2:#fdd8d8;
+    --gold:#b8860b;
+    --ink:#2a2a2e; --muted:#7a7a82; --line:#e7e4d2;
+    --neutral:#ededf0;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg); color:var(--ink);
+    font-family:'Syne','Trebuchet MS',system-ui,sans-serif;
+    font-weight:600;
+    -webkit-font-smoothing:antialiased;
+    padding-bottom:96px;
+  }
+  .mono{font-family:'DM Mono','Courier New',monospace; font-weight:500;}
+  header{
+    position:sticky; top:0; z-index:40;
+    background:rgba(245,245,247,.92); backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--line);
+    padding:10px 14px 0;
+  }
+  .titlerow{display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:8px;}
+  .titlerow h1{font-size:15px; margin:0; color:var(--gold); letter-spacing:.4px;}
+  .qcount{font-size:12px; color:var(--muted);}
+  .progress{height:7px; background:#e3e1d2; border-radius:6px; overflow:hidden;}
+  .progress > i{display:block; height:100%; width:0; background:linear-gradient(90deg,var(--gold),#dcb24a); transition:width .3s;}
+  .tabs{display:flex; gap:6px; overflow-x:auto; padding:10px 0 8px; scrollbar-width:none;}
+  .tabs::-webkit-scrollbar{display:none;}
+  .tab{
+    flex:0 0 auto; border:1px solid var(--line); background:#fff;
+    color:var(--muted); border-radius:20px; padding:7px 14px;
+    font-size:12px; cursor:pointer; white-space:nowrap;
+    font-family:'Syne',sans-serif; font-weight:700;
+  }
+  .tab.active{background:var(--gold); color:#fff; border-color:var(--gold);}
+  .toolbar{display:flex; gap:8px; padding:8px 14px 2px; flex-wrap:wrap;}
+  .btn{
+    border:1px solid var(--line); background:#fff; color:var(--ink);
+    border-radius:10px; padding:8px 12px; font-size:12.5px; cursor:pointer;
+    font-family:'Syne',sans-serif; font-weight:700;
+  }
+  .btn.gold{background:var(--gold); color:#fff; border-color:var(--gold);}
+  .btn:active{transform:scale(.97);}
+  main{max-width:760px; margin:0 auto; padding:14px;}
+  .topmeta{display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; gap:10px;}
+  .sectlabel{font-size:11px; letter-spacing:1px; text-transform:uppercase; color:var(--gold); font-family:'DM Mono',monospace; font-weight:600;}
+  .timerwrap{display:flex; align-items:center; gap:10px;}
+  .timer{position:relative; width:50px; height:50px;}
+  .timer svg{transform:rotate(-90deg);}
+  .timer .track{stroke:#e7e4d2;}
+  .timer .bar{stroke:var(--gold); stroke-linecap:round; transition:stroke-dashoffset .98s linear, stroke .3s;}
+  .timer.low .bar{stroke:#e23b3b;}
+  .timer .num{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-family:'DM Mono',monospace; font-size:14px; font-weight:600;}
+  .timer.low .num{color:#e23b3b;}
+  .pausebtn{font-size:11px; padding:6px 10px;}
+  .modewrap{display:flex; gap:6px;}
+  .modebtn{font-size:11px; padding:6px 9px;}
+  .modebtn.active{background:var(--gold); color:#fff; border-color:var(--gold);}
+  .card{background:linear-gradient(135deg,var(--card1),var(--card2)); border:1px solid var(--line); border-radius:16px; padding:18px 16px; box-shadow:0 4px 18px rgba(0,0,0,.04);}
+  .qnum{font-family:'DM Mono',monospace; font-size:12px; color:var(--gold); font-weight:600; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center;}
+  .flagbtn{background:none; border:none; cursor:pointer; font-size:16px; color:var(--muted);}
+  .flagbtn.flagged{color:#d8453b;}
+  .qtext{font-size:16.5px; line-height:1.45; font-weight:700; margin-bottom:16px;}
+  .opts{display:flex; flex-direction:column; gap:10px;}
+  .opt{display:flex; align-items:flex-start; gap:12px; background:#fff; border:1.5px solid var(--line); border-radius:12px; padding:13px 14px; cursor:pointer; transition:all .18s; font-weight:600; font-size:14.5px; line-height:1.35;}
+  .opt:active{transform:scale(.99);}
+  .opt .lett{flex:0 0 auto; width:26px; height:26px; border-radius:7px; background:var(--neutral); color:var(--ink); display:flex; align-items:center; justify-content:center; font-family:'DM Mono',monospace; font-size:13px; font-weight:600;}
+  .opt.correct{background:linear-gradient(135deg,var(--ok1),var(--ok2)); border-color:#8fd9cd;}
+  .opt.correct .lett{background:#1ba391; color:#fff;}
+  .opt.wrong{background:linear-gradient(135deg,var(--bad1),var(--bad2)); border-color:#f0a9a3;}
+  .opt.wrong .lett{background:#d8453b; color:#fff;}
+  .opt.faded{opacity:.5;}
+  .opt.locked{cursor:default;}
+  .opt.examhide{opacity:1;}
+  .explain{margin-top:14px; border-left:3px solid var(--gold); background:rgba(184,134,11,.06); border-radius:0 10px 10px 0; padding:11px 13px; font-size:13px; line-height:1.55; font-weight:600; display:none;}
+  .explain.show{display:block;}
+  .explain b{color:var(--gold);}
+  .explain .tip{margin-top:8px; padding-top:8px; border-top:1px dashed var(--line); color:#6b6b12; font-style:italic;}
+  .nav{display:flex; justify-content:space-between; gap:10px; margin-top:16px;}
+  .nav .btn{flex:1; padding:13px; font-size:14px;}
+  .statbar{position:fixed; left:0; right:0; bottom:0; z-index:50; background:#fff; border-top:1px solid var(--line); display:flex; justify-content:space-around; align-items:center; padding:8px 6px; box-shadow:0 -3px 14px rgba(0,0,0,.05);}
+  .stat{text-align:center; flex:1;}
+  .stat .k{font-family:'DM Mono',monospace; font-size:18px; font-weight:600;}
+  .stat .l{font-size:9.5px; letter-spacing:.8px; text-transform:uppercase; color:var(--muted);}
+  .stat.total .k{color:var(--gold);}
+  .stat.ok .k{color:#1ba391;}
+  .stat.bad .k{color:#d8453b;}
+  .stat.un .k{color:var(--muted);}
+  .results{display:none;}
+  .results.show{display:block;}
+  .scorebig{background:linear-gradient(135deg,var(--card1),var(--card2)); border:1px solid var(--line); border-radius:18px; padding:26px 18px; text-align:center; margin-bottom:14px;}
+  .scorebig .pct{font-family:'DM Mono',monospace; font-size:52px; color:var(--gold); font-weight:600; line-height:1;}
+  .scorebig .frac{font-size:17px; margin-top:6px;}
+  .scorebig .sub{color:var(--muted); font-size:12.5px; margin-top:6px;}
+  .breakdown{background:#fff; border:1px solid var(--line); border-radius:14px; padding:6px 14px; margin-bottom:14px;}
+  .brow{display:flex; align-items:center; justify-content:space-between; padding:12px 0; border-bottom:1px solid var(--line); gap:10px;}
+  .brow:last-child{border-bottom:none;}
+  .brow .nm{font-size:13px; font-weight:700;}
+  .brow .vl{font-family:'DM Mono',monospace; font-size:13px; color:var(--gold); font-weight:600; white-space:nowrap;}
+  .bmini{height:6px; background:#eceadb; border-radius:5px; overflow:hidden; margin-top:5px; width:130px;}
+  .bmini > i{display:block; height:100%; background:linear-gradient(90deg,var(--gold),#dcb24a);}
+  .rbtns{display:flex; flex-direction:column; gap:10px;}
+  .rbtns .btn{padding:14px; font-size:15px;}
+  .empty{text-align:center; color:var(--muted); padding:50px 20px; font-size:15px;}
+  .banner{font-size:11.5px; text-align:center; color:var(--muted); padding:6px 14px 0;}
+  @media(min-width:640px){.qtext{font-size:17.5px;}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="titlerow">
+    <h1>ANAESTHESIOLOGY CAT — PRACTICE PAPER</h1>
+    <span class="qcount mono" id="qcount">Q 1 / 25</span>
+  </div>
+  <div class="progress"><i id="progbar"></i></div>
+  <div class="tabs" id="tabs"></div>
+  <div class="toolbar">
+    <button class="btn" id="shuffleBtn">⤮ Shuffle</button>
+    <button class="btn" id="weakBtn">⚑ Weak Only</button>
+    <button class="btn" id="newPaperBtn">✎ Generate New Paper</button>
+    <button class="btn gold" id="resultsBtn">▣ Results</button>
+  </div>
+</header>
+
+<div class="banner">Bank of <span id="bankSize">0</span> questions, blueprint-weighted from analysed past CATs · Dental/Maxillofacial Anaesthesia emphasis</div>
+
+<main>
+  <div id="quizView">
+    <div class="topmeta">
+      <span class="sectlabel" id="sectLabel">SECTION</span>
+      <div class="timerwrap">
+        <div class="modewrap">
+          <button class="btn modebtn active" id="feedbackModeBtn">Immediate</button>
+          <button class="btn modebtn" id="examModeBtn">Exam</button>
+        </div>
+        <button class="btn pausebtn" id="pauseBtn">⏸</button>
+        <div class="timer" id="timer">
+          <svg width="50" height="50" viewBox="0 0 50 50">
+            <circle class="track" cx="25" cy="25" r="21" fill="none" stroke-width="5"></circle>
+            <circle class="bar" id="timerBar" cx="25" cy="25" r="21" fill="none" stroke-width="5"></circle>
+          </svg>
+          <div class="num mono" id="timerNum">60</div>
+        </div>
+      </div>
+    </div>
+    <div class="card" id="card">
+      <div class="qnum mono"><span id="qnum"></span><button class="flagbtn" id="flagBtn" title="Mark for review">⚑</button></div>
+      <div class="qtext" id="qtext"></div>
+      <div class="opts" id="opts"></div>
+      <div class="explain" id="explain"></div>
+    </div>
+    <div class="nav">
+      <button class="btn" id="prevBtn">← Previous</button>
+      <button class="btn gold" id="nextBtn">Next →</button>
+    </div>
+  </div>
+
+  <div class="results" id="results">
+    <div class="scorebig">
+      <div class="pct mono" id="rPct">0%</div>
+      <div class="frac" id="rFrac">0 / 0</div>
+      <div class="sub" id="rSub"></div>
+    </div>
+    <div class="breakdown" id="rBreak"></div>
+    <div class="rbtns">
+      <button class="btn gold" id="rRetryWeak">↻ Retry Weak Questions</button>
+      <button class="btn" id="rReview">◂ Back to Review</button>
+      <button class="btn" id="rNewPaper">✎ Generate New Paper</button>
+      <button class="btn" id="rReset">⟳ Reset Everything</button>
+    </div>
+  </div>
+</main>
+
+<div class="statbar">
+  <div class="stat total"><div class="k mono" id="sTotal">0</div><div class="l">Total</div></div>
+  <div class="stat ok"><div class="k mono" id="sOk">0</div><div class="l">Correct</div></div>
+  <div class="stat bad"><div class="k mono" id="sBad">0</div><div class="l">Incorrect</div></div>
+  <div class="stat un"><div class="k mono" id="sUn">0</div><div class="l">Unanswered</div></div>
+</div>
+
+<script>
+/* ══════════════════════════════════════════════════════════════
+   BLUEPRINT (derived from analysis of uploaded past CAT papers)
+   — Dental / Maxillofacial-weighted anaesthesia paper —
+   Emphasis observed: pre-op assessment & premedication for
+   dental-chair/day-case GA, recovery-room physiology, resuscitation
+   (BLS/CPR), inhalational & IV agents, local anaesthetic pharmacology,
+   neuromuscular blockers, airway emergencies, fluids/electrolytes.
+   Question style: single-best-answer, 5 options, frequent
+   "EXCEPT / FALSE / NOT" stems, applied clinical vignettes over
+   pure recall, Kenyan/KNH clinical framing.
+   Paper draws N questions per generation, proportionally sampled
+   from the sections below (target ~25/paper from a 50-item bank).
+   ══════════════════════════════════════════════════════════════ */
+
+const SECTIONS = [
+  "Inhalational & IV Agents",
+  "Local Anaesthetics",
+  "Neuromuscular Blockers",
+  "Resuscitation & CPR",
+  "Airway & Emergencies",
+  "Pre-op Assessment & Premedication",
+  "Monitoring & Recovery Room",
+  "Fluids, Electrolytes & Safety"
+];
+// target number of questions drawn per section on each generated paper
+const BLUEPRINT_WEIGHTS = {
+  "Inhalational & IV Agents": 4,
+  "Local Anaesthetics": 3,
+  "Neuromuscular Blockers": 2,
+  "Resuscitation & CPR": 3,
+  "Airway & Emergencies": 3,
+  "Pre-op Assessment & Premedication": 6,
+  "Monitoring & Recovery Room": 5,
+  "Fluids, Electrolytes & Safety": 2
+};
+
+const QUESTIONS = [
+
+/* ── INHALATIONAL & IV AGENTS ─────────────────────────── */
+{s:"Inhalational & IV Agents",
+q:"Minimum alveolar concentration (MAC) of a volatile anaesthetic is best defined as the concentration at which:",
+o:["50% of patients fail to move in response to a surgical skin incision",
+   "95% of patients are fully unconscious",
+   "The agent reaches its boiling point at 1 atmosphere",
+   "The blood:gas partition coefficient equals 1.0",
+   "Cardiac output falls by 50%"],
+a:0,
+e:"<b>MAC</b> is defined at steady state as the alveolar concentration preventing movement to a standardised surgical stimulus in 50% of subjects — it is a measure of <b>potency</b>, not depth of unconsciousness. (B) confuses MAC with a hypnotic endpoint; MAC-awake (~0.3 MAC) is closer to that. (C) describes boiling point, unrelated to potency. (D) describes solubility, which governs speed of onset/offset, not potency. (E) is an unrelated haemodynamic effect."},
+
+{s:"Inhalational & IV Agents",
+q:"The speed of induction of anaesthesia with an inhalational agent is most influenced by its:",
+o:["Blood:gas partition coefficient",
+   "Molecular weight",
+   "MAC value",
+   "Oil:gas partition coefficient",
+   "Vapour colour"],
+a:0,
+e:"A <b>low blood:gas solubility</b> (e.g. sevoflurane, desflurane, nitrous oxide) means less agent is taken up by blood, so alveolar partial pressure rises quickly toward inspired concentration — fast induction. Oil:gas coefficient (D) correlates with <b>potency</b> (Meyer-Overton), not speed. MAC (C) is a potency measure independent of onset speed. Molecular weight (B) and colour (E) are not clinically relevant determinants of onset."},
+
+{s:"Inhalational & IV Agents",
+q:"Propofol is favoured for day-case dental and maxillofacial anaesthesia mainly because it:",
+o:["Provides rapid, clear-headed recovery with an antiemetic effect",
+   "Is the cheapest induction agent available",
+   "Has no effect on the cardiovascular system",
+   "Is safe to use in porphyria",
+   "Does not cause pain on intravenous injection"],
+a:0,
+e:"Propofol's <b>rapid metabolic clearance</b> gives a quick, clear-headed recovery with a genuine intrinsic <b>antiemetic</b> property — ideal for outpatient dental/maxillofacial lists. It is not the cheapest agent (B is false), it causes dose-dependent <b>hypotension and myocardial depression</b> (C is false), it is <b>not proven safe in porphyria</b> (unlike thiopental which is contraindicated, propofol is generally considered acceptable but this is not the reason it is favoured), and injection pain is a well-recognised side effect it does NOT avoid (E is false)."},
+
+{s:"Inhalational & IV Agents",
+q:"Which property is characteristic of ketamine and distinguishes it from other IV induction agents?",
+o:["It produces dissociative anaesthesia with preserved airway reflexes and analgesia",
+   "It causes profound hypotension and bradycardia",
+   "It has no effect on salivary secretions",
+   "It is the agent of choice in patients with raised intracranial pressure",
+   "It has the fastest recovery profile of all induction agents"],
+a:0,
+e:"Ketamine produces a unique <b>dissociative state</b> — the patient may appear awake with eyes open, but is analgesic and amnesic, and airway reflexes/respiratory drive are relatively preserved, making it useful in field/resource-limited or trauma settings. It typically causes <b>hypertension and tachycardia</b> via sympathetic stimulation (opposite of B), <b>increases salivation</b> (opposite of C, hence co-administration with an antisialagogue), was traditionally avoided in raised ICP (D is now debated but not the classic distinguishing feature), and has a slower, dysphoria-prone emergence, not the fastest (E)."},
+
+{s:"Inhalational & IV Agents",
+q:"Thiopental sodium is contraindicated in a patient who gives a history of:",
+o:["Acute intermittent porphyria",
+   "Well-controlled asthma",
+   "Mild seasonal allergic rhinitis",
+   "Previous uncomplicated dental extraction under local anaesthesia",
+   "Hypertension controlled on a single agent"],
+a:0,
+e:"Thiopental (a barbiturate) can precipitate a life-threatening attack in patients with <b>acute intermittent porphyria</b> by inducing hepatic ALA-synthetase, and is absolutely contraindicated. The other options (B–E) are not contraindications to thiopental; asthma is more relevant to agents that trigger histamine release or bronchospasm, and the remaining options are not clinically significant to barbiturate use."},
+
+{s:"Inhalational & IV Agents",
+q:"A recognised adverse effect of even a single induction dose of etomidate is:",
+o:["Suppression of adrenocortical steroidogenesis",
+   "Profound bronchospasm",
+   "Malignant hyperthermia",
+   "Irreversible hepatotoxicity",
+   "Prolonged neuromuscular blockade"],
+a:0,
+e:"Etomidate reversibly inhibits <b>11-beta-hydroxylase</b>, suppressing cortisol synthesis even after a single dose — this is why it is avoided for prolonged infusion and used cautiously in critically ill/septic patients. It is not classically associated with bronchospasm (A is more a feature of thiopental in asthmatics), does not trigger malignant hyperthermia (that is linked to volatile agents and suxamethonium), is not hepatotoxic, and has no direct neuromuscular blocking action."},
+
+{s:"Inhalational & IV Agents",
+q:"Compared with sevoflurane, desflurane is less suitable for gaseous induction in a frightened paediatric dental patient because it:",
+o:["Is pungent and irritates the airway, provoking coughing and laryngospasm",
+   "Has a slower onset of action due to high blood solubility",
+   "Cannot be used with a modern vaporiser",
+   "Produces significantly more nausea and vomiting",
+   "Is not compatible with a facemask"],
+a:0,
+e:"Desflurane has a <b>pungent</b> odour that irritates the airway and commonly triggers <b>coughing, breath-holding, and laryngospasm</b> if used for inhalational induction, so it is reserved for maintenance after IV or sevoflurane induction. Sevoflurane, by contrast, is non-pungent and well tolerated for mask induction in children. It has a very low blood:gas solubility so onset is actually fast (B is false), it requires a special heated vaporiser but this is not the reason it is avoided for induction (C misleading), and D/E are not the primary reasons."},
+
+{s:"Inhalational & IV Agents",
+q:"Nitrous oxide is relatively contraindicated in a patient undergoing middle ear or maxillofacial surgery involving a closed air space because it:",
+o:["Diffuses into closed gas spaces faster than nitrogen diffuses out, raising pressure within them",
+   "Is highly soluble in fat and accumulates in adipose tissue",
+   "Causes profound myocardial depression",
+   "Is a potent triggering agent for malignant hyperthermia",
+   "Prolongs the action of suxamethonium"],
+a:0,
+e:"N₂O is <b>34 times more soluble</b> than nitrogen in blood, so it diffuses into closed air-filled cavities (middle ear, sinuses, bowel, pneumothorax) faster than nitrogen can leave, expanding the space and raising pressure — a concern in middle ear and some maxillofacial procedures. It is not particularly fat-soluble (B), does not cause significant myocardial depression at usual concentrations (C), is not a malignant hyperthermia trigger (D), and does not affect suxamethonium metabolism (E)."},
+
+/* ── LOCAL ANAESTHETICS ───────────────────────────────── */
+{s:"Local Anaesthetics",
+q:"Amide local anaesthetics (e.g. lidocaine, bupivacaine) are primarily metabolised by:",
+o:["Hepatic microsomal enzymes",
+   "Plasma pseudocholinesterase",
+   "Renal tubular secretion unchanged",
+   "Salivary amylase",
+   "Gastric acid hydrolysis"],
+a:0,
+e:"Amide LAs undergo <b>hepatic metabolism</b> (mainly cytochrome P450 N-dealkylation and hydroxylation), so they should be used cautiously in significant liver disease. Ester LAs (e.g. procaine, cocaine, benzocaine) are instead hydrolysed by <b>plasma pseudocholinesterase</b> (B) — the reverse of amides. Renal excretion unchanged (C), salivary amylase (D), and gastric hydrolysis (E) are not relevant metabolic routes for either class."},
+
+{s:"Local Anaesthetics",
+q:"The earliest symptom typically reported during evolving systemic local anaesthetic toxicity (LAST) in an awake patient is:",
+o:["Perioral numbness and tingling with a metallic taste",
+   "Generalised tonic-clonic convulsions",
+   "Cardiac arrest",
+   "Complete deafness",
+   "Profound hypotension requiring vasopressors"],
+a:0,
+e:"Early LAST classically presents with <b>circumoral tingling/numbness, a metallic taste, tinnitus, and lightheadedness</b> as plasma levels rise — these are early warning signs that should prompt stopping injection immediately. Convulsions (B) and cardiovascular collapse/arrest (C, E) are <b>later, more severe</b> manifestations as levels rise further. Deafness (D) is not a recognised feature; tinnitus (ringing) is, which is a common distractor."},
+
+{s:"Local Anaesthetics",
+q:"Of the commonly used local anaesthetics, which has the greatest inherent cardiotoxicity at equivalent doses?",
+o:["Bupivacaine",
+   "Lidocaine",
+   "Prilocaine",
+   "Chloroprocaine",
+   "Articaine"],
+a:0,
+e:"<b>Bupivacaine</b> binds cardiac sodium channels more avidly and dissociates from them more slowly than lidocaine (\"fast-in, slow-out\"), making cardiotoxic dysrhythmias and cardiac arrest far more likely and harder to treat if inadvertent intravascular injection occurs — hence the development of the less cardiotoxic ropivacaine and levobupivacaine as alternatives. Lidocaine (B) and articaine (E) are comparatively far safer, prilocaine (C) is chiefly noted for methaemoglobinaemia at high doses rather than cardiotoxicity, and chloroprocaine (D) is rapidly hydrolysed by plasma esterases, limiting systemic accumulation."},
+
+{s:"Local Anaesthetics",
+q:"The addition of adrenaline to a local anaesthetic solution for dental infiltration is done primarily to:",
+o:["Prolong the duration of action and reduce systemic absorption by local vasoconstriction",
+   "Increase the speed of onset of the block",
+   "Neutralise the acidity of the solution",
+   "Prevent methaemoglobinaemia",
+   "Allow a lower total volume to achieve the same block"],
+a:0,
+e:"Adrenaline causes local <b>vasoconstriction</b>, which slows systemic absorption of the local anaesthetic, prolongs the duration of the block, reduces bleeding at the surgical site, and permits a larger total safe dose to be given. It does not speed onset (B), does not buffer the solution's acidity (C — if anything, adrenaline-containing solutions are more acidic, contributing to injection discomfort), does not prevent methaemoglobinaemia (D, which is specific to prilocaine/benzocaine metabolites), and does not itself change the volume needed for a given block (E)."},
+
+{s:"Local Anaesthetics",
+q:"A patient given a large volume of plain (adrenaline-free) lignocaine for a mandibular block is at greatest risk of systemic toxicity because plain lignocaine:",
+o:["Is absorbed into the systemic circulation more rapidly without vasoconstriction to limit uptake",
+   "Is intrinsically twice as potent as lignocaine with adrenaline",
+   "Cannot be used safely at any dose in dental practice",
+   "Undergoes no hepatic metabolism at all",
+   "Has a longer duration of action than lignocaine with adrenaline"],
+a:0,
+e:"Without adrenaline's vasoconstrictive effect, plain lignocaine is absorbed into the bloodstream <b>faster</b>, raising plasma levels sooner and lowering the safe maximum dose compared with the adrenaline-containing formulation — this is why plain lignocaine maximum doses are set lower (~3 mg/kg vs ~7 mg/kg with adrenaline). It is not more potent (B), can be used safely within its lower dose limit (C is false), is still hepatically metabolised (D is false), and in fact has a <b>shorter</b> duration than the adrenaline-containing formulation (E is false)."},
+
+/* ── NEUROMUSCULAR BLOCKERS ───────────────────────────── */
+{s:"Neuromuscular Blockers",
+q:"Suxamethonium (succinylcholine) differs from all non-depolarising neuromuscular blockers in that it:",
+o:["Produces initial muscle fasciculation before flaccid paralysis via depolarising agonism at the receptor",
+   "Is reversed by neostigmine",
+   "Has a slow onset of action, taking several minutes",
+   "Is broken down exclusively in the liver by CYP450 enzymes",
+   "Is safe to use in patients with a personal or family history of malignant hyperthermia"],
+a:0,
+e:"Suxamethonium is a <b>depolarising</b> agent — it binds and activates the nicotinic receptor, causing visible fasciculations before sustained depolarisation blocks further transmission, giving very rapid onset (~30–60 s) ideal for rapid sequence induction. It is <b>not</b> reversed by neostigmine (B is false — anticholinesterases can actually prolong a depolarising block); it has a <b>fast</b>, not slow, onset (C is false); it is hydrolysed by <b>plasma pseudocholinesterase</b>, not hepatic CYP450 (D is false); and it is a recognised <b>trigger</b> for malignant hyperthermia, so it is contraindicated with a personal/family history (E is false)."},
+
+{s:"Neuromuscular Blockers",
+q:"During recovery from a non-depolarising neuromuscular blocker, which muscle group typically regains function LAST (is most sensitive to blockade)?",
+o:["The diaphragm recovers early; the pharyngeal and laryngeal muscles typically recover last",
+   "The diaphragm is the most resistant muscle and recovers last",
+   "The orbicularis oculi recovers before the adductor pollicis at all times",
+   "All muscle groups recover simultaneously",
+   "The tongue recovers before the diaphragm"],
+a:0,
+e:"The <b>diaphragm</b> is relatively resistant to non-depolarising blockade and both loses function later and recovers function earlier than smaller, more sensitive muscles such as the <b>pharyngeal/laryngeal and adductor pollicis</b> muscles — this is clinically important because a patient may appear to be breathing adequately while airway-protective reflexes and pharyngeal tone remain impaired, risking aspiration if extubated too early. Options C–E misstate this recovery sequence."},
+
+{s:"Neuromuscular Blockers",
+q:"Reversal of a residual non-depolarising neuromuscular block with neostigmine is routinely co-administered with an anticholinergic (e.g. glycopyrronium or atropine) in order to:",
+o:["Counteract the muscarinic side effects of neostigmine such as bradycardia and excessive secretions",
+   "Increase the speed of acetylcholinesterase inhibition",
+   "Reverse the neuromuscular block directly",
+   "Prevent malignant hyperthermia",
+   "Treat hypertension caused by neostigmine"],
+a:0,
+e:"Neostigmine inhibits acetylcholinesterase non-selectively, increasing acetylcholine at both nicotinic (desired, reverses NMB) and <b>muscarinic</b> receptors, causing bradycardia, bronchorrhoea, salivation, and gut hypermotility. An anticholinergic is co-given to block these unwanted muscarinic effects while the nicotinic reversal proceeds. It does not speed the enzyme inhibition itself (B), does not reverse the block directly (C — neostigmine does that), is unrelated to malignant hyperthermia (D), and neostigmine's muscarinic effect is bradycardia/hypotension, not hypertension (E)."},
+
+{s:"Neuromuscular Blockers",
+q:"A known trigger for malignant hyperthermia during general anaesthesia is:",
+o:["Suxamethonium combined with a volatile anaesthetic agent",
+   "Propofol total intravenous anaesthesia",
+   "Local anaesthetic infiltration alone",
+   "Nitrous oxide used in isolation",
+   "Midazolam premedication"],
+a:0,
+e:"<b>Suxamethonium and volatile anaesthetic agents</b> (e.g. sevoflurane, isoflurane, halothane) are the recognised triggers of malignant hyperthermia in susceptible individuals (ryanodine receptor mutation), producing a hypermetabolic crisis with rising CO₂, tachycardia, muscle rigidity, and hyperthermia. Propofol-based total intravenous anaesthesia (B) is considered a <b>safe, non-triggering</b> technique in known or suspected susceptible patients. Local anaesthetics (C), nitrous oxide alone (D), and benzodiazepine premedication (E) are not recognised triggers."},
+
+/* ── RESUSCITATION & CPR ──────────────────────────────── */
+{s:"Resuscitation & CPR",
+q:"In the adult chain of survival, the link that most directly determines whether basic life support is started before advanced help arrives is:",
+o:["Early recognition and call for help, prompting bystander CPR",
+   "Early hospital discharge planning",
+   "Advanced airway management in the ICU",
+   "Post-resuscitation targeted temperature management",
+   "Administration of thrombolytics"],
+a:0,
+e:"<b>Early recognition of cardiac arrest and activating the emergency response</b> is the link that triggers everything downstream — without it, bystander CPR and defibrillation are delayed and survival falls sharply for every minute lost. Discharge planning (B) and post-resuscitation care such as targeted temperature management (D) sit at the far end of the chain, ICU advanced airway care (C) is a later hospital-based link, and thrombolysis (E) is not a standard chain-of-survival link."},
+
+{s:"Resuscitation & CPR",
+q:"For adult single-rescuer basic life support without an advanced airway, the recommended compression-to-ventilation ratio is:",
+o:["30:2",
+   "15:2",
+   "5:1",
+   "30:1",
+   "Continuous compressions with no ventilations at any point"],
+a:0,
+e:"Current adult BLS guidelines recommend <b>30 chest compressions to 2 rescue breaths</b> for single-rescuer CPR without an advanced airway in place, at a rate of 100–120 compressions/min and a depth of 5–6 cm. 15:2 (B) was the paediatric two-rescuer ratio in older guidance; 5:1 and 30:1 (C, D) are not recommended adult ratios; continuous compression-only CPR (E) is an acceptable bystander alternative in specific circumstances (e.g. untrained rescuer) but is not the standard trained-rescuer ratio."},
+
+{s:"Resuscitation & CPR",
+q:"Among the reversible causes of cardiac arrest (the '4 Hs and 4 Ts'), a patient who arrests shortly after a difficult dental-chair intubation attempt should specifically prompt exclusion of:",
+o:["Hypoxia and tension pneumothorax",
+   "Hyperkalaemia and hypothermia only",
+   "Thrombosis (coronary) exclusively",
+   "Toxins from local anaesthetic ONLY, no other cause",
+   "Tamponade as the sole cause"],
+a:0,
+e:"A difficult airway/intubation attempt raises the likelihood of <b>hypoxia</b> (failed oxygenation) and iatrogenic <b>tension pneumothorax</b> (from barotrauma or misplaced instrumentation) among the reversible '4Hs & 4Ts' (Hypoxia, Hypovolaemia, Hyper/hypokalaemia, Hypothermia, Thrombosis, Tension pneumothorax, Tamponade, Toxins) — these should be actively sought and excluded in this clinical context, rather than assuming a single isolated cause as in the other options."},
+
+{s:"Resuscitation & CPR",
+q:"During adult cardiac arrest with a shockable rhythm, adrenaline 1 mg IV is given:",
+o:["After the third shock, then every 3–5 minutes thereafter",
+   "Before the first shock is delivered",
+   "Only once, at the very start of the resuscitation",
+   "Every minute regardless of rhythm",
+   "Only if the rhythm is asystole, never for VF/pulseless VT"],
+a:0,
+e:"For a <b>shockable</b> rhythm (VF/pulseless VT), current guidance is to give adrenaline 1 mg IV <b>after the third shock</b> has been delivered (once CPR resumes), and then repeat every 3–5 minutes. For <b>non-shockable</b> rhythms (asystole/PEA), adrenaline is instead given as soon as IV/IO access is obtained. Giving it before the first shock (B), only once (C), every minute (D), or exclusively for asystole (E) all misrepresent the protocol."},
+
+{s:"Resuscitation & CPR",
+q:"A monitor shows pulseless ventricular tachycardia during resuscitation. The immediate next action should be:",
+o:["Prepare for and deliver a direct current shock as soon as possible",
+   "Give synchronised cardioversion only after 10 minutes of CPR",
+   "Give oral amiodarone immediately",
+   "Withhold defibrillation because a pulse cannot be felt",
+   "Start chest compressions only, and defer any shock indefinitely"],
+a:0,
+e:"Pulseless VT is a <b>shockable</b> rhythm and should be treated exactly like VF — <b>immediate defibrillation</b> (unsynchronised, high-energy shock) is the priority, integrated with high-quality CPR, not delayed. Synchronised cardioversion (B) is used for a perfusing (pulsed) tachyarrhythmia, not a pulseless arrest rhythm. Amiodarone is given IV, not orally, and only after the third shock as an adjunct (C is wrong). Absence of a pulse does not mean defibrillation should be withheld (D) — it is precisely why it is indicated."},
+
+/* ── AIRWAY & EMERGENCIES ─────────────────────────────── */
+{s:"Airway & Emergencies",
+q:"Laryngospasm occurring immediately after extubation in the dental chair is best initially managed by:",
+o:["Applying jaw thrust with continuous positive airway pressure using 100% oxygen (Larson's manoeuvre)",
+   "Immediate re-intubation without attempting any conservative measures first",
+   "Giving oral fluids to relax the vocal cords",
+   "Deep suctioning of the larynx under direct vision without sedation",
+   "Waiting passively, as it always resolves spontaneously within seconds regardless of oxygenation"],
+a:0,
+e:"First-line management of laryngospasm is <b>firm jaw thrust with pressure at the 'laryngospasm notch' behind the ear lobes (Larson's manoeuvre)</b> combined with 100% oxygen via a tight-fitting mask and CPAP — this often breaks the spasm without further drugs. If this fails, a small dose of propofol or suxamethonium with re-intubation may be needed, but that is not the very first step (B). Oral fluids (C) are dangerous and inappropriate in a patient at risk of aspiration/obstruction. Blind deep suctioning (D) can worsen laryngospasm. It does not reliably resolve without active intervention (E) and delay risks hypoxic injury."},
+
+{s:"Airway & Emergencies",
+q:"During rapid sequence induction for a patient at high risk of aspiration, cricoid pressure is applied to:",
+o:["Occlude the oesophagus against the cervical vertebrae, reducing passive regurgitation of gastric contents",
+   "Improve the laryngoscopic view of the vocal cords in all patients",
+   "Prevent laryngospasm",
+   "Reduce the required dose of induction agent",
+   "Speed the onset of suxamethonium"],
+a:0,
+e:"Cricoid pressure (Sellick's manoeuvre) compresses the <b>oesophagus between the cricoid cartilage and the cervical spine</b>, aiming to reduce passive regurgitation of gastric contents into the pharynx during the vulnerable period between loss of airway reflexes and securing the airway with a cuffed tube. It is not applied to improve laryngoscopic view (B — it can sometimes worsen it), does not prevent laryngospasm (C), and has no effect on induction agent dosing (D) or suxamethonium onset time (E)."},
+
+{s:"Airway & Emergencies",
+q:"A patient develops sudden hypotension, bronchospasm, and a widespread urticarial rash within minutes of induction of anaesthesia. The most appropriate immediate treatment is:",
+o:["Intramuscular adrenaline, IV fluids, and removal of the likely triggering agent",
+   "Oral antihistamine only",
+   "Increasing the depth of the volatile anaesthetic",
+   "Immediate administration of a further dose of the neuromuscular blocker",
+   "Reassurance, as this always resolves without treatment"],
+a:0,
+e:"This presentation is classic for <b>intra-operative anaphylaxis</b> (commonly triggered by neuromuscular blockers, antibiotics, or latex). Management follows the ABCDE/anaphylaxis algorithm: stop the likely trigger, give <b>IM adrenaline</b> as the first-line drug, high-flow oxygen, and rapid IV fluid resuscitation for hypotension, with antihistamines and steroids as second-line adjuncts. Oral antihistamine (B) is far too slow and the wrong route in a crisis. Deepening the volatile agent (C) does not treat the underlying mast-cell mediated reaction and may worsen hypotension. Giving more neuromuscular blocker (D) is dangerous if it may be the trigger. This does not reliably self-resolve untreated (E)."},
+
+{s:"Airway & Emergencies",
+q:"The single most reliable confirmatory sign that an endotracheal tube is correctly placed in the trachea (rather than the oesophagus) is:",
+o:["A sustained, characteristic capnography (end-tidal CO2) waveform over several breaths",
+   "Auscultation of breath sounds in both axillae only",
+   "Visible chest rise with bagging",
+   "Condensation seen in the tube on exhalation",
+   "The patient's oxygen saturation remaining above 95% for one breath"],
+a:0,
+e:"A <b>sustained square-wave capnography trace over several consecutive breaths</b> is the gold-standard confirmatory sign of correct tracheal placement, since a persisting CO₂ waveform essentially cannot occur with oesophageal intubation. Auscultation (B), visible chest rise (C), and tube condensation (D) are supportive clues but each can be falsely reassuring (e.g. transmitted sounds, oesophageal insufflation causing some chest movement, or condensation from a warm/humid oesophagus). Oxygen saturation (E) can remain normal for a period after oesophageal intubation due to pre-oxygenation reserve, so it is not an immediate reliable sign."},
+
+{s:"Airway & Emergencies",
+q:"A Mallampati Class IV airway assessment during pre-operative examination is most useful for predicting:",
+o:["A potentially difficult direct laryngoscopy and intubation",
+   "A high risk of malignant hyperthermia",
+   "A high risk of local anaesthetic toxicity",
+   "The need for post-operative ventilation regardless of surgery type",
+   "The likelihood of post-operative nausea and vomiting"],
+a:0,
+e:"The Mallampati score assesses how much of the oropharyngeal structures (soft palate, uvula, fauces) are visible with the mouth open and tongue protruded; a <b>Class IV</b> view (only hard palate visible) is associated with a higher likelihood of a <b>difficult laryngoscopy/intubation</b>, prompting extra airway preparation. It has no established link to malignant hyperthermia risk (B), local anaesthetic toxicity (C), routine need for post-operative ventilation (D), or PONV risk (E)."},
+
+{s:"Airway & Emergencies",
+q:"The minimum emergency equipment and drugs that must be immediately available wherever general anaesthesia is administered for dental extractions, including outside a main theatre suite, include ALL of the following EXCEPT:",
+o:["An invasive arterial pressure monitoring line set up prophylactically before every case",
+   "A source of oxygen and means of positive pressure ventilation",
+   "A functioning suction apparatus",
+   "Emergency drugs including adrenaline and atropine",
+   "A working laryngoscope and appropriately sized airway equipment"],
+a:0,
+e:"Basic day-case/dental-chair anaesthesia requires oxygen with a means of positive-pressure ventilation, working suction, emergency drugs (adrenaline, atropine, etc.), and airway equipment including a laryngoscope — these are minimum safety standards for any location where GA is given. <b>Invasive arterial line monitoring is not a routine requirement</b> for standard, low-risk dental/day-case anaesthesia and is reserved for major surgery or unstable patients, making it the exception here."},
+
+/* ── PRE-OP ASSESSMENT & PREMEDICATION ────────────────── */
+{s:"Pre-op Assessment & Premedication",
+q:"The ASA physical status classification system is used pre-operatively primarily to:",
+o:["Grade a patient's baseline systemic disease burden to help stratify peri-operative anaesthetic risk",
+   "Predict the exact surgical outcome with certainty",
+   "Replace the need for any further pre-operative investigations",
+   "Classify the severity of the surgical procedure itself",
+   "Determine the dose of induction agent required"],
+a:0,
+e:"The ASA classification (I–VI) grades a patient's <b>underlying systemic health</b> before anaesthesia and correlates broadly with peri-operative risk, helping guide planning, monitoring level, and discussion of risk with the patient. It is not a precise outcome predictor for an individual (B), does not replace targeted investigations where indicated (C), classifies the <b>patient</b> not the procedure (D), and does not itself determine drug dosing (E)."},
+
+{s:"Pre-op Assessment & Premedication",
+q:"Standard adult pre-operative fasting guidance prior to elective general anaesthesia typically recommends:",
+o:["Clear fluids until 2 hours before, and solid food/milk until 6 hours before induction",
+   "No oral intake of any kind for 24 hours before surgery",
+   "Clear fluids may be taken right up until the patient is called to theatre",
+   "Solid food is permitted up to 1 hour before induction",
+   "Fasting guidelines do not apply to day-case dental procedures"],
+a:0,
+e:"Widely used '2-4-6' fasting guidance permits <b>clear fluids up to 2 hours</b>, breast milk up to 4 hours, and a light meal/other milk/solids up to <b>6 hours</b> before elective anaesthesia, balancing aspiration risk against the harms of prolonged starvation. Full 24-hour fasting (B) is unnecessarily prolonged and not recommended. Unrestricted clear fluids right up to theatre (C) and solids at 1 hour (D) both breach minimum safe fasting intervals. Fasting guidance applies equally to day-case dental GA (E is false)."},
+
+{s:"Pre-op Assessment & Premedication",
+q:"In the pre-operative assessment of an elderly patient scheduled for excision of a mandibular tumour under general anaesthesia, which investigation is generally regarded as mandatory regardless of comorbidity?",
+o:["A full blood count/haemogram",
+   "Thyroid function tests",
+   "A resting echocardiogram in every patient",
+   "Hepatitis B antibody titres",
+   "Formal pulmonary function testing"],
+a:0,
+e:"A <b>full blood count (haemogram)</b> is a near-universal baseline pre-operative investigation, particularly relevant here given the likelihood of surgical blood loss with a mandibular tumour excision, allowing detection of anaemia and planning for possible transfusion. Thyroid function (B), echocardiography (C), hepatitis B antibody (D), and pulmonary function testing (E) are only indicated when there is a specific clinical indication (e.g. known thyroid disease, cardiac symptoms, respiratory disease) rather than being routinely mandatory for every patient."},
+
+{s:"Pre-op Assessment & Premedication",
+q:"During pre-operative assessment of a woman of child-bearing age for elective maxillofacial surgery under general anaesthesia, it is essential to specifically enquire about:",
+o:["The possibility of current pregnancy and last menstrual period",
+   "Her preferred colour scheme for the recovery ward",
+   "Her shoe size",
+   "Whether she owns a car",
+   "Her preferred television channel"],
+a:0,
+e:"Establishing the <b>possibility of pregnancy</b> (via last menstrual period, and a pregnancy test where indicated) is essential in any woman of child-bearing age before elective anaesthesia and, where relevant, imaging with ionising radiation, because it changes risk assessment, drug choices, timing of elective surgery, and consent discussions. The remaining options are irrelevant to peri-operative safety."},
+
+{s:"Pre-op Assessment & Premedication",
+q:"The primary purpose of pre-operative premedication with an anxiolytic such as midazolam is to:",
+o:["Reduce patient anxiety and facilitate smoother induction of anaesthesia",
+   "Provide definitive surgical analgesia sufficient to avoid other analgesics entirely",
+   "Prevent all post-operative nausea and vomiting",
+   "Replace the need for pre-operative fasting",
+   "Guarantee amnesia for the entire procedure without any additional agents"],
+a:0,
+e:"Anxiolytic premedication (e.g. oral or IV midazolam) primarily aims to <b>reduce pre-operative anxiety</b>, easing separation from family and facilitating a calmer, smoother induction — particularly valued in apprehensive dental/maxillofacial patients. It is not a substitute for intra-operative analgesia (B), does not prevent PONV (C, that requires specific antiemetics), does not replace fasting requirements (D), and while midazolam has amnesic properties, this is not 'guaranteed' for the whole procedure and general anaesthesia is still required (E)."},
+
+{s:"Pre-op Assessment & Premedication",
+q:"An anticholinergic premedicant such as glycopyrronium is most useful before dental/maxillofacial surgery to:",
+o:["Reduce oral and airway secretions that could obscure the surgical field or provoke laryngospasm",
+   "Provide potent post-operative analgesia",
+   "Prevent malignant hyperthermia",
+   "Lower blood pressure intra-operatively",
+   "Reverse residual neuromuscular blockade on its own"],
+a:0,
+e:"Anticholinergics like glycopyrronium reduce salivary and airway secretions, which is valuable in dental/oral surgery where excessive secretions can obscure the surgical field and increase the risk of laryngospasm around a shared, unprotected airway. They provide no analgesia (B), have no role preventing malignant hyperthermia (C), typically cause a mild <b>tachycardia</b> rather than lowering blood pressure (D is false), and while glycopyrronium is co-administered with neostigmine for NMB reversal it does not reverse blockade by itself (E)."},
+
+{s:"Pre-op Assessment & Premedication",
+q:"Which patient would generally be considered UNSUITABLE for elective general anaesthesia in an outpatient dental chair setting?",
+o:["A patient with poorly controlled severe systemic disease (ASA Class IV)",
+   "A fit, healthy ASA Class I patient",
+   "A patient with well-controlled Down's syndrome and no acute illness",
+   "A patient with a minor localised oral infection cleared for anaesthesia by the treating clinician",
+   "A patient who has previously tolerated dental GA uneventfully"],
+a:0,
+e:"Outpatient dental-chair GA is intended for <b>low-risk patients</b>; a patient with poorly controlled severe systemic disease (ASA IV) carries a substantially higher peri-operative risk and generally requires management in a fully equipped hospital theatre with appropriate monitoring and post-operative care, not an outpatient dental setting. Fit ASA I patients (B), stable patients with Down's syndrome (C), cleared minor infections (D), and previous uneventful GA (E) do not in themselves make a patient unsuitable for day-case dental anaesthesia."},
+
+{s:"Pre-op Assessment & Premedication",
+q:"Which of the following would generally be considered an UNSUITABLE induction agent choice for a routine, low-risk outpatient dental general anaesthetic?",
+o:["Thiopentone, given its longer context-sensitive recovery profile unsuited to rapid day-case discharge",
+   "Propofol",
+   "Sevoflurane for inhalational induction in an anxious child",
+   "Midazolam used purely as an anxiolytic premedicant, not as sole induction agent",
+   "A standard, appropriately dosed induction agent chosen by the anaesthetist"],
+a:0,
+e:"Thiopentone has a relatively <b>prolonged context-sensitive half-time</b> with residual sedative effects, making rapid, clear-headed recovery for same-day discharge less predictable compared with propofol — for this reason it is not typically favoured for routine outpatient dental anaesthesia despite being a perfectly acceptable induction agent in other settings. Propofol (B) and sevoflurane (C) are well suited to day-case work; midazolam (D) has a role as premedication rather than a primary induction agent for this purpose, but is not 'unsuitable' in the sense being tested; option E is simply appropriate practice."},
+
+{s:"Pre-op Assessment & Premedication",
+q:"Peri-operative cardiovascular risk assessment before general anaesthesia should specifically take into account:",
+o:["Peripheral arterial disease and functional exercise capacity",
+   "Diabetes insipidus, which is the dominant cardiovascular risk factor",
+   "A single episode of dehydration-related hypotension unrelated to cardiac disease",
+   "A well-controlled generalised anxiety disorder with no cardiac history",
+   "Blood group and Rhesus status"],
+a:0,
+e:"<b>Peripheral arterial disease</b> is a marker of systemic atherosclerosis and reduced functional/exercise capacity is a recognised predictor of peri-operative cardiovascular events, so both are actively assessed pre-operatively (e.g. via history of exertional symptoms, stair-climbing capacity). Diabetes insipidus (B) is a disorder of water balance, not a cardiovascular risk factor. An isolated dehydration episode (C) and a well-controlled anxiety disorder without cardiac history (D) are not significant independent cardiovascular risk markers, and blood group (E) has no bearing on cardiovascular risk."},
+
+{s:"Pre-op Assessment & Premedication",
+q:"A key component of informed consent before general anaesthesia for a dental/maxillofacial procedure is to:",
+o:["Discuss material risks, benefits, and alternatives in terms the patient can understand, allowing questions",
+   "Only obtain consent for the surgical procedure, since anaesthesia does not require separate discussion",
+   "Have the patient sign the form after they have already been sedated",
+   "Avoid mentioning any risks so as not to increase anxiety",
+   "Delegate the entire discussion to non-clinical administrative staff"],
+a:0,
+e:"Valid informed consent requires explaining the material risks, expected benefits, and reasonable alternatives of the anaesthetic (and procedure) in language the patient understands, with the opportunity to ask questions, <b>before</b> any sedative premedication that could impair capacity. Anaesthesia carries its own risks distinct from surgery and needs its own discussion (B is false), consent must be obtained while the patient has full <b>capacity</b>, not after sedation (C is false), withholding material risks undermines informed consent (D is false), and this discussion is a clinical responsibility, not one to be delegated to non-clinical staff (E is false)."},
+
+{s:"Pre-op Assessment & Premedication",
+q:"Which of the following is generally considered LEAST important when assessing a woman of child-bearing age before dental/maxillofacial surgery under general anaesthesia?",
+o:["Her preferred brand of toothpaste",
+   "History of previous general anaesthesia and any complications",
+   "Current medication use, including NSAIDs and anticoagulants",
+   "Mouth opening and airway assessment",
+   "History of smoking"],
+a:0,
+e:"A patient's preferred toothpaste brand has no bearing on anaesthetic risk or planning and is clinically irrelevant. In contrast, previous anaesthesia history and complications (B), current medications such as NSAIDs/anticoagulants that affect bleeding risk (C), mouth opening/airway assessment which is central to planning a shared airway for dental surgery (D), and smoking history which affects respiratory risk and healing (E) are all genuinely important components of a thorough pre-operative assessment."},
+
+/* ── MONITORING & RECOVERY ROOM ───────────────────────── */
+{s:"Monitoring & Recovery Room",
+q:"The minimum standard of intra-operative monitoring recommended for any patient undergoing general anaesthesia includes:",
+o:["Continuous pulse oximetry, ECG, non-invasive blood pressure, and capnography",
+   "Invasive arterial line monitoring for every patient",
+   "Central venous pressure monitoring for every patient",
+   "Continuous core temperature probe for every minor procedure",
+   "Bispectral index (BIS) monitoring for every general anaesthetic"],
+a:0,
+e:"Internationally recognised minimum standards (e.g. WFSA/AAGBI) for any general anaesthetic require continuous <b>pulse oximetry, ECG, non-invasive blood pressure, and capnography</b> once an airway device is in place, as a baseline regardless of case complexity. Invasive arterial lines (B) and CVP monitoring (C) are reserved for major surgery or unstable patients, continuous temperature monitoring (D) is generally recommended for longer or major procedures rather than every minor case, and BIS monitoring (E) is a useful adjunct in specific circumstances (e.g. TIVA, high awareness risk) but is not a universal minimum requirement."},
+
+{s:"Monitoring & Recovery Room",
+q:"Capnography (end-tidal CO2 monitoring) during general anaesthesia is most valuable for:",
+o:["Confirming correct tracheal tube placement and detecting adequacy of ventilation breath-by-breath",
+   "Measuring the patient's core body temperature",
+   "Directly measuring arterial oxygen saturation",
+   "Assessing depth of neuromuscular blockade",
+   "Diagnosing anaemia"],
+a:0,
+e:"Capnography provides a continuous, breath-by-breath waveform that confirms correct <b>tracheal</b> (versus oesophageal) tube placement and gives immediate information about ventilation adequacy, circuit disconnection, and early signs of complications such as malignant hyperthermia (rising EtCO₂) or pulmonary embolism (falling EtCO₂). It does not measure temperature (B), oxygen saturation (C, that is pulse oximetry), neuromuscular blockade depth (D, that requires a nerve stimulator/train-of-four monitor), or haemoglobin/anaemia (E)."},
+
+{s:"Monitoring & Recovery Room",
+q:"A known limitation of standard pulse oximetry is that it:",
+o:["Cannot reliably distinguish carboxyhaemoglobin from oxyhaemoglobin, giving falsely reassuring readings in carbon monoxide poisoning",
+   "Cannot be used during general anaesthesia",
+   "Directly measures partial pressure of arterial oxygen (PaO2)",
+   "Is unaffected by poor peripheral perfusion",
+   "Provides a real-time measurement of ventilation (CO2 clearance)"],
+a:0,
+e:"Standard two-wavelength pulse oximeters cannot differentiate <b>carboxyhaemoglobin</b> from oxyhaemoglobin, so in carbon monoxide poisoning the saturation reading can appear falsely normal/high despite significant tissue hypoxia — a recognised and clinically important limitation. Pulse oximetry is used routinely intra-operatively (B is false), it estimates saturation, not PaO₂ directly (C is false — this requires blood gas analysis), it is significantly affected by poor peripheral perfusion, hypothermia, and movement artefact (D is false), and it reflects oxygenation, not ventilation/CO₂ clearance, which requires capnography (E is false)."},
+
+{s:"Monitoring & Recovery Room",
+q:"Using a standard post-anaesthesia recovery scoring system (e.g. Aldrete score), which parameter is typically assessed to determine readiness for discharge from the recovery room?",
+o:["Level of consciousness, respiratory effort, circulation, oxygen saturation, and motor activity",
+   "The patient's preferred discharge destination only",
+   "The colour of the surgical dressing alone",
+   "The total cost of the anaesthetic drugs used",
+   "The time of day only, regardless of clinical status"],
+a:0,
+e:"Recovery scoring systems such as the <b>Aldrete score</b> assess objective physiological domains — consciousness, respiration, circulation, oxygen saturation, and motor activity/movement — assigning points to determine when a patient is physiologically fit to leave the recovery room. Discharge destination preference (B), dressing colour (C), drug cost (D), and time of day alone (E) are not clinical discharge criteria."},
+
+{s:"Monitoring & Recovery Room",
+q:"In the immediate recovery room, a patient becomes increasingly restless with paradoxical (see-saw) chest and abdominal movement and inspiratory stridor. This clinical picture is most consistent with:",
+o:["Upper airway obstruction, such as from laryngospasm or residual soft-tissue obstruction",
+   "Normal, unobstructed quiet breathing",
+   "Simple post-operative anxiety with no airway compromise",
+   "Adequate return of full airway reflexes and muscle tone",
+   "A normal expected finding after every general anaesthetic"],
+a:0,
+e:"<b>Stridor with paradoxical/see-saw chest-abdominal movement</b> ('tracheal tug') are classic signs of significant <b>upper airway obstruction</b> — from causes including residual soft-tissue/tongue obstruction, laryngospasm, or laryngeal oedema — and demand immediate airway intervention (jaw thrust, oxygen, possible reintubation), not reassurance. This is not a normal or expected finding (B, C, D, E are all incorrect reassurance-type distractors)."},
+
+{s:"Monitoring & Recovery Room",
+q:"A patient in the recovery room appears sweaty, tachycardic, and restless one hour after a routine dental GA. Blood glucose, pain score, and oxygen saturation are all checked and are normal, but the patient remains agitated with a rising respiratory rate. The most important diagnosis to exclude next is:",
+o:["Residual neuromuscular blockade causing hypoventilation and hypercarbia",
+   "Simple hunger, requiring only a snack",
+   "Mild post-operative anxiety requiring reassurance only",
+   "Normal post-anaesthetic recovery requiring no further action",
+   "Dehydration from standard fasting alone, requiring no further workup"],
+a:0,
+e:"Sweating, tachycardia, and restlessness in recovery have a differential including pain, hypoxia, hypoglycaemia, and <b>hypercarbia from residual neuromuscular blockade or opioid-induced hypoventilation</b> — having already excluded pain, hypoglycaemia, and hypoxia, a rising respiratory rate with these features should specifically prompt assessment for <b>inadequate reversal of muscle relaxant</b> and hypercarbia (e.g. via train-of-four testing and blood gas), not be dismissed as hunger, anxiety, normal recovery, or simple dehydration."},
+
+{s:"Monitoring & Recovery Room",
+q:"Which of the following is a recognised cause of post-operative hypoventilation in the recovery room?",
+o:["Residual neuromuscular blockade and opioid-induced respiratory depression",
+   "Complete, spontaneous return of full muscle strength with no residual block",
+   "Adequate reversal of all sedative and analgesic drug effects",
+   "Normal, unimpaired central respiratory drive",
+   "Full recovery of protective airway reflexes"],
+a:0,
+e:"<b>Residual neuromuscular blockade</b> (incomplete reversal) and <b>opioid-induced respiratory depression</b> are two of the most common and important causes of post-operative hypoventilation, alongside residual volatile/sedative effects, upper airway obstruction, and splinting from pain. The remaining options each describe a state of full, unimpaired recovery, which would not cause hypoventilation — they are the opposite of the pathological process being asked about."},
+
+{s:"Monitoring & Recovery Room",
+q:"The most effective way to reduce the risk of laryngospasm at the point of extubation after a dental general anaesthetic is to:",
+o:["Extubate either when the patient is fully awake or while still in a deep plane of anaesthesia, avoiding the intervening 'light' stage",
+   "Extubate the patient during the lightest, most reactive stage of emergence for a faster wake-up",
+   "Give a large bolus of an airway-irritant volatile agent just before extubation",
+   "Remove the tube while heavily suctioning the pharynx with the cuff still fully inflated and the patient in a light plane",
+   "Time extubation strictly by the clock, regardless of the patient's depth of anaesthesia"],
+a:0,
+e:"Laryngospasm risk is highest during the intermediate, 'light' stage of anaesthesia when airway reflexes are hyperreactive but consciousness has not fully returned. The safest practice is to extubate either <b>deep</b> (before this reactive stage is reached, in a controlled setting) or <b>fully awake</b> (once protective reflexes and consciousness have clearly returned), avoiding extubation during the vulnerable light stage described in the other options, which each describe practices that increase laryngospasm risk."},
+
+{s:"Monitoring & Recovery Room",
+q:"Standard recovery-room monitoring following general anaesthesia for multiple dental extractions in an otherwise healthy patient should routinely include:",
+o:["Continuous pulse oximetry, blood pressure, respiratory rate, and level of consciousness",
+   "Invasive arterial cannulation as a routine standard",
+   "Central venous pressure monitoring routinely",
+   "Continuous invasive intracranial pressure monitoring",
+   "Routine hourly urine output measurement via urinary catheter"],
+a:0,
+e:"Routine recovery-room monitoring for a straightforward dental GA includes <b>pulse oximetry, blood pressure, respiratory rate, and conscious level</b> at regular intervals until discharge criteria are met. Invasive arterial monitoring (B), central venous pressure (C), and intracranial pressure monitoring (D) are appropriate for major or high-risk surgery, not routine dental extractions, and routine urinary catheterisation with hourly output measurement (E) is not indicated for this low-risk, short day-case procedure."},
+
+/* ── FLUIDS, ELECTROLYTES & SAFETY ────────────────────── */
+{s:"Fluids, Electrolytes & Safety",
+q:"A surgical patient on long-term thiazide or loop diuretics presents for elective anaesthesia. The electrolyte abnormality most likely to be found on pre-operative bloods is:",
+o:["Hypokalaemia",
+   "Hyperkalaemia",
+   "Hypernatraemia in every case",
+   "Hypercalcaemia as the dominant finding",
+   "Hypomagnesaemia as the most likely and most clinically significant finding"],
+a:0,
+e:"Chronic thiazide and loop diuretic use classically causes <b>hypokalaemia</b> through increased renal potassium loss, and this is the electrolyte abnormality most commonly screened for and found pre-operatively in patients on these agents; hypokalaemia increases risk of arrhythmia under anaesthesia. Hyperkalaemia (B) is more typical of potassium-sparing diuretics or renal failure. Hypernatraemia in every case (C) is not a reliable or universal finding. Hypercalcaemia (D) and hypomagnesaemia (E) can occur but are not the classic, most likely finding associated with these diuretic classes."},
+
+{s:"Fluids, Electrolytes & Safety",
+q:"An adult surgical patient weighing 70 kg requires maintenance intravenous fluid using the standard 4-2-1 (mL/kg/hr) rule. Their calculated hourly maintenance fluid requirement is closest to:",
+o:["110 mL/hr",
+   "70 mL/hr",
+   "280 mL/hr",
+   "40 mL/hr",
+   "700 mL/hr"],
+a:0,
+e:"Using the 4-2-1 rule: 4 mL/kg/hr for the first 10 kg (=40) + 2 mL/kg/hr for the next 10 kg (=20) + 1 mL/kg/hr for each kg above 20 kg (50 kg × 1 = 50) gives 40 + 20 + 50 = <b>110 mL/hr</b>. This is a standard weight-based maintenance calculation used peri-operatively; the other values do not correctly apply the tiered 4-2-1 formula to a 70 kg adult."},
+
+{s:"Fluids, Electrolytes & Safety",
+q:"A major contributor to disastrous, preventable outcomes in anaesthesia (as highlighted in critical incident and mortality reviews) is:",
+o:["Failure to maintain a clear, patent airway",
+   "Routine use of standard minimum monitoring as recommended",
+   "Adequate, thorough pre-operative history taking",
+   "Timely recognition and correction of hypovolaemia",
+   "Correct, weight-appropriate drug dosing"],
+a:0,
+e:"<b>Failure to maintain a clear and patent airway</b> is repeatedly identified across critical incident and confidential enquiry reports as a leading, preventable cause of catastrophic anaesthetic outcomes, alongside inadequate monitoring, unrecognised hypovolaemia, and drug errors. The remaining options each describe good, safe practice (routine monitoring, thorough history-taking, timely correction of hypovolaemia, and correct dosing) and are protective rather than causative of disaster — they represent the opposite of what leads to poor outcomes."}
+
+];
+
+QUESTIONS.forEach((q,i)=>q.id=i);
+const LETTERS=["A","B","C","D","E"];
+
+function seededSample(arr,n){
+  const copy=arr.slice();
+  for(let i=copy.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[copy[i],copy[j]]=[copy[j],copy[i]];}
+  return copy.slice(0,Math.min(n,copy.length));
+}
+function buildPaperOrder(){
+  let ids=[];
+  SECTIONS.forEach(sec=>{
+    const pool=QUESTIONS.filter(q=>q.s===sec).map(q=>q.id);
+    const n=BLUEPRINT_WEIGHTS[sec]||0;
+    ids=ids.concat(seededSample(pool,n));
+  });
+  // shuffle overall order
+  for(let i=ids.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]];}
+  return ids;
+}
+function shuffledOptionsFor(q){
+  const idxs=q.o.map((_,i)=>i);
+  for(let i=idxs.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[idxs[i],idxs[j]]=[idxs[j],idxs[i]];}
+  return idxs; // idxs[displayPos] = originalOptionIndex
+}
+
+const state={answers:{},order:[],perQOptionMap:{},pos:0,filter:"All",flags:{},timeLeft:60,timerId:null,paused:false,mode:"feedback"};
+
+const CIRC=2*Math.PI*21;
+const el=id=>document.getElementById(id);
+
+function newPaper(){
+  state.answers={};state.flags={};state.pos=0;state.filter="All";
+  state.order=buildPaperOrder();
+  state.perQOptionMap={};
+  state.order.forEach(id=>{state.perQOptionMap[id]=shuffledOptionsFor(QUESTIONS[id]);});
+  buildTabs();showQuiz();render();updateStats();
+}
+
+function buildTabs(){
+  const labels=["All",...SECTIONS];
+  el("tabs").innerHTML="";
+  labels.forEach(l=>{
+    const b=document.createElement("button");
+    b.className="tab"+(l===state.filter?" active":"");
+    b.textContent=l;
+    b.onclick=()=>applyFilter(l);
+    el("tabs").appendChild(b);
+  });
+}
+function fullPool(){
+  // "All" pool is always the current generated paper's order (not the whole 50-item bank)
+  return state._basePaperOrder || state.order;
+}
+function applyFilter(label){
+  if(!state._basePaperOrder) state._basePaperOrder=state.order.slice();
+  state.filter=label;
+  state.order=label==="All"?state._basePaperOrder.slice():state._basePaperOrder.filter(id=>QUESTIONS[id].s===label);
+  state.pos=0; buildTabs(); showQuiz(); render();
+}
+function stopTimer(){if(state.timerId){clearInterval(state.timerId);state.timerId=null;}}
+function startTimer(){
+  stopTimer();
+  const q=currentQ();
+  if(!q||isRevealed(q.id)){drawTimer(60,true);return;}
+  state.timeLeft=60;state.paused=false;
+  el("pauseBtn").textContent="⏸";
+  drawTimer(state.timeLeft,false);
+  state.timerId=setInterval(()=>{
+    if(state.paused)return;
+    state.timeLeft--;
+    drawTimer(state.timeLeft,false);
+    if(state.timeLeft<=0){stopTimer();timeoutQuestion();}
+  },1000);
+}
+function drawTimer(t,idle){
+  const bar=el("timerBar"),wrap=el("timer");
+  bar.setAttribute("stroke-dasharray",CIRC);
+  bar.setAttribute("stroke-dashoffset",CIRC*(1-(idle?1:t/60)));
+  el("timerNum").textContent=idle?"60":Math.max(0,t);
+  wrap.classList.toggle("low",!idle&&t<=10);
+}
+function togglePause(){
+  const q=currentQ();if(!q||isRevealed(q.id))return;
+  state.paused=!state.paused;
+  el("pauseBtn").textContent=state.paused?"▶":"⏸";
+}
+function timeoutQuestion(){
+  const q=currentQ();if(!q)return;
+  if(!state.answers[q.id])state.answers[q.id]={sel:null,status:"timeout"};
+  render();updateStats();
+}
+function currentQ(){const id=state.order[state.pos];return id==null?null:QUESTIONS[id];}
+function isRevealed(id){return !!state.answers[id];}
+function weakIds(){return (state._basePaperOrder||state.order).filter(id=>{const a=state.answers[id];return a&&a.status!=="correct";});}
+function choose(displayIdx){
+  const q=currentQ();if(!q)return;
+  if(state.mode==="exam" && !isRevealed(q.id)){
+    // exam mode: just record selection, no immediate feedback, allow moving on
+    const optMap=state.perQOptionMap[q.id];
+    const origIdx=optMap[displayIdx];
+    state.answers[q.id]={sel:origIdx,status:origIdx===q.a?"correct":"incorrect",examSelectedDisplay:displayIdx};
+    render(true);
+    return;
+  }
+  stopTimer();
+  const optMap=state.perQOptionMap[q.id];
+  const origIdx=optMap[displayIdx];
+  state.answers[q.id]={sel:origIdx,status:origIdx===q.a?"correct":"incorrect"};
+  render();updateStats();
+}
+function toggleFlag(){
+  const q=currentQ();if(!q)return;
+  state.flags[q.id]=!state.flags[q.id];
+  render();
+}
+function render(examJustAnswered){
+  const q=currentQ();const total=state.order.length;
+  if(!q){
+    el("opts").innerHTML="";el("qtext").textContent="";el("qnum").innerHTML="";el("sectLabel").textContent="—";
+    el("quizView").querySelector(".card").style.display="none";
+    if(!document.querySelector(".empty")){const d=document.createElement("div");d.className="empty";d.textContent="No questions in this view.";el("quizView").querySelector(".card").after(d);}
+    el("qcount").textContent="Q 0 / 0";el("progbar").style.width="0%";drawTimer(60,true);return;
+  }
+  const ex=document.querySelector(".empty");if(ex)ex.remove();
+  el("quizView").querySelector(".card").style.display="block";
+  el("sectLabel").textContent=q.s+" • Bank #"+(q.id+1);
+  el("qnum").innerHTML="QUESTION "+(state.pos+1)+'<button class="flagbtn'+(state.flags[q.id]?" flagged":"")+'" id="flagBtn">⚑</button>';
+  el("qtext").textContent=q.q;
+  el("qcount").textContent="Q "+(state.pos+1)+" / "+total;
+  el("progbar").style.width=(((state.pos+1)/total)*100)+"%";
+  const rec=state.answers[q.id];
+  const revealed=!!rec && (state.mode!=="exam" || false); // in exam mode never reveal correctness until results, unless we're reviewing after results
+  const examAnswered=!!rec && state.mode==="exam";
+  const optMap=state.perQOptionMap[q.id];
+  const opts=el("opts");opts.innerHTML="";
+  optMap.forEach((origIdx,displayIdx)=>{
+    const txt=q.o[origIdx];
+    const card=document.createElement("div");
+    let cls="opt";
+    if(state.mode==="exam"){
+      cls+= examAnswered?" locked":"";
+      if(examAnswered && rec.examSelectedDisplay===displayIdx) cls+=" wrong".replace("wrong", origIdx===q.a?"correct":"wrong");
+    } else if(revealed){
+      cls+=" locked";
+      if(origIdx===q.a) cls+=" correct";
+      else if(rec.sel===origIdx) cls+=" wrong";
+      else cls+=" faded";
+    }
+    card.className=cls;
+    card.innerHTML='<span class="lett">'+LETTERS[displayIdx]+'</span><span>'+txt+'</span>';
+    card.onclick=()=>choose(displayIdx);
+    opts.appendChild(card);
+  });
+  const exp=el("explain");
+  const showExplain = (state.mode!=="exam" && revealed) || (state.mode==="exam" && false);
+  if(showExplain){
+    let head=rec.status==="correct"?"<b>Correct.</b> ":rec.status==="timeout"?"<b>Time expired.</b> Correct answer "+optionLetterFor(q,q.a)+". ":"<b>Not quite.</b> Correct answer "+optionLetterFor(q,q.a)+". ";
+    exp.innerHTML=head+q.e;exp.classList.add("show");
+  } else {exp.classList.remove("show");exp.innerHTML="";}
+  document.getElementById("flagBtn").onclick=toggleFlag;
+  el("prevBtn").disabled=state.pos===0;
+  const canAdvance = state.mode==="exam" ? true : revealed;
+  el("nextBtn").disabled = state.mode==="exam" ? (state.pos>=total-1) : (!revealed||state.pos>=total-1);
+  el("nextBtn").style.visibility = state.mode==="exam" ? "visible" : (revealed?"visible":"hidden");
+  startTimer();
+}
+function optionLetterFor(q,origIdx){
+  const optMap=state.perQOptionMap[q.id];
+  const displayIdx=optMap.indexOf(origIdx);
+  return LETTERS[displayIdx];
+}
+function next(){if(state.pos<state.order.length-1){state.pos++;render();}}
+function prev(){if(state.pos>0){state.pos--;render();}}
+function updateStats(){
+  let ok=0,bad=0,un=0;
+  const pool=state._basePaperOrder||state.order;
+  pool.forEach(id=>{const a=state.answers[id];if(!a)un++;else if(a.status==="correct")ok++;else if(a.status==="incorrect")bad++;else un++;});
+  el("sTotal").textContent=pool.length;el("sOk").textContent=ok;el("sBad").textContent=bad;el("sUn").textContent=un;
+}
+function shuffle(){
+  for(let i=state.order.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[state.order[i],state.order[j]]=[state.order[j],state.order[i]];}
+  state.pos=0;render();
+}
+function weakOnly(){
+  const w=weakIds();
+  if(w.length===0){state.order=[];state.pos=0;showQuiz();render();return;}
+  state.filter="Weak";buildTabs();state.order=w;state.pos=0;showQuiz();render();
+}
+function showResults(){
+  stopTimer();el("quizView").style.display="none";el("results").classList.add("show");
+  const pool=state._basePaperOrder||state.order;
+  let ok=0;pool.forEach(id=>{if(state.answers[id]&&state.answers[id].status==="correct")ok++;});
+  const tot=pool.length,pct=tot?Math.round(ok/tot*100):0;
+  el("rPct").textContent=pct+"%";el("rFrac").textContent=ok+" / "+tot;
+  el("rSub").textContent=Object.keys(state.answers).length+" of "+tot+" attempted";
+  const box=el("rBreak");box.innerHTML="";
+  SECTIONS.forEach(s=>{
+    const inSec=pool.filter(id=>QUESTIONS[id].s===s);
+    if(!inSec.length)return;
+    const c=inSec.filter(id=>state.answers[id]&&state.answers[id].status==="correct").length;
+    const p=inSec.length?Math.round(c/inSec.length*100):0;
+    const row=document.createElement("div");row.className="brow";
+    row.innerHTML='<div><div class="nm">'+s+'</div><div class="bmini"><i style="width:'+p+'%"></i></div></div><div class="vl">'+c+' / '+inSec.length+'</div>';
+    box.appendChild(row);
+  });
+}
+function showQuiz(){el("results").classList.remove("show");el("quizView").style.display="block";}
+
+document.addEventListener("keydown",e=>{
+  if(el("results").classList.contains("show"))return;
+  const k=e.key.toLowerCase();
+  if(["a","b","c","d","e"].includes(k)){const idx=k.charCodeAt(0)-97;const q=currentQ();if(q&&idx<q.o.length)choose(idx);}
+  else if(e.key==="ArrowRight"){const q=currentQ();if(q&&(isRevealed(q.id)||state.mode==="exam"))next();}
+  else if(e.key==="ArrowLeft")prev();
+  else if(k==="p")togglePause();
+  else if(k==="f")toggleFlag();
+});
+
+el("nextBtn").onclick=next;el("prevBtn").onclick=prev;el("pauseBtn").onclick=togglePause;
+el("shuffleBtn").onclick=()=>{showQuiz();shuffle();};
+el("weakBtn").onclick=weakOnly;el("resultsBtn").onclick=showResults;
+el("newPaperBtn").onclick=newPaper;
+el("rReview").onclick=()=>{showQuiz();render();};
+el("rNewPaper").onclick=newPaper;
+el("rRetryWeak").onclick=()=>{showQuiz();weakOnly();};
+el("rReset").onclick=()=>{
+  state.answers={};state.flags={};state.filter="All";
+  state.order=(state._basePaperOrder||state.order).slice();
+  state.pos=0;
+  buildTabs();showQuiz();render();updateStats();
+};
+el("feedbackModeBtn").onclick=()=>{
+  state.mode="feedback";
+  el("feedbackModeBtn").classList.add("active");el("examModeBtn").classList.remove("active");
+  render();
+};
+el("examModeBtn").onclick=()=>{
+  state.mode="exam";
+  el("examModeBtn").classList.add("active");el("feedbackModeBtn").classList.remove("active");
+  render();
+};
+
+el("bankSize").textContent=QUESTIONS.length;
+newPaper();
+</script>
+</body>
+</html>
